@@ -5,10 +5,18 @@ import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import { nuevaLlave, tieneAccesoBonsai } from "@/lib/bonsaiIcs"
+import { nuevaLlave, personasDeBonsai, tieneAccesoBonsai } from "@/lib/bonsaiIcs"
 
-const respuesta = (request: Request, token: string) =>
-  NextResponse.json({ url: `${new URL(request.url).origin}/api/calendario/${token}.ics` }, { headers: { "Cache-Control": "no-store" } })
+// Además del enlace general, uno por persona del Bonsai (el mismo enlace con «?persona=…»)
+async function respuesta(request: Request, token: string, bonsaiId: string, userId: string) {
+  const url = `${new URL(request.url).origin}/api/calendario/${token}.ics`
+  const { personas, sinResponsable } = await personasDeBonsai(bonsaiId, userId)
+  return NextResponse.json({
+    url,
+    personas: personas.map((p) => ({ nombre: p.nombre, hojas: p.hojas, url: `${url}?persona=${p.clave}` })),
+    sinResponsable,
+  }, { headers: { "Cache-Control": "no-store" } })
+}
 
 async function quien(params: { id: string }) {
   const session = await getServerSession(authOptions)
@@ -26,7 +34,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
     update: {},
     create: { userId: q.userId, bonsaiId: params.id, token: nuevaLlave() },
   })
-  return respuesta(request, enlace.token)
+  return respuesta(request, enlace.token, params.id, q.userId)
 }
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
@@ -38,5 +46,5 @@ export async function POST(request: Request, { params }: { params: { id: string 
     update: { token, createdAt: new Date() },
     create: { userId: q.userId, bonsaiId: params.id, token },
   })
-  return respuesta(request, token)
+  return respuesta(request, token, params.id, q.userId)
 }

@@ -51,7 +51,9 @@ function doblar(linea: string): string {
   return partes.join(CRLF + " ")
 }
 
-export function generarIcs(nombreCalendario: string, hojas: HojaIcs[], urlBase: string): { ics: string; conFecha: number } {
+// clavePersona: si el calendario es el de una persona (enlace con «?persona=…»), va en el UID de cada
+// actividad, para que los calendarios de dos personas no se pisen si alguien carga los dos.
+export function generarIcs(nombreCalendario: string, hojas: HojaIcs[], urlBase: string, clavePersona?: string): { ics: string; conFecha: number } {
   const lineas = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -91,7 +93,7 @@ export function generarIcs(nombreCalendario: string, hojas: HojaIcs[], urlBase: 
     ].filter(Boolean).join("\n\n")
     lineas.push(
       "BEGIN:VEVENT",
-      `UID:hoja-${h.id}@kanbanbonsai`,
+      `UID:hoja-${h.id}${clavePersona ? "-" + clavePersona : ""}@kanbanbonsai`,
       `DTSTAMP:${sello}`,
       `DTSTART:${conHora(inicio, min)}`,
       `DTEND:${conHora(inicio, finMin)}`,
