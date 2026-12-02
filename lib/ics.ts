@@ -113,3 +113,11 @@ export function nombreArchivo(nombre: string): string {
   const base = nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase()
   return (base || "kanbanbonsai").slice(0, 60) + ".ics"
 }
+
+// Encabezado Content-Disposition con el nombre del archivo tal cual («Tía Carmen.ics»): YouRadar puede tomar el
+// nombre del archivo como nombre del calendario. Va también una versión sin acentos para navegadores antiguos.
+export function disposicionLegible(tipo: "inline" | "attachment", nombre: string): string {
+  const limpio = nombre.replace(/[\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "kanbanbonsai"
+  const ascii = limpio.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "").trim() || "kanbanbonsai"
+  return `${tipo}; filename="${ascii}.ics"; filename*=UTF-8''${encodeURIComponent(limpio + ".ics")}`
+}

@@ -4,7 +4,7 @@
 // bonsai, su enlace deja de mostrar esos sprints.
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { nombreArchivo } from "@/lib/ics"
+import { disposicionLegible, nombreArchivo } from "@/lib/ics"
 import { icsDeBonsai } from "@/lib/bonsaiIcs"
 
 export const dynamic = "force-dynamic"
@@ -26,7 +26,7 @@ export async function GET(request: Request, { params }: { params: { token: strin
   return new NextResponse(r.ics, {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": `inline; filename="${nombreArchivo(r.nombre)}"`,
+      "Content-Disposition": persona ? disposicionLegible("inline", r.nombre) : `inline; filename="${nombreArchivo(r.nombre)}"`,
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex, nofollow",
       "Referrer-Policy": "no-referrer",
