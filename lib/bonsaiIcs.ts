@@ -42,9 +42,11 @@ export async function icsDeBonsai(bonsaiId: string, userId: string, urlBase: str
   }
   const deLaPersona = r.hojas.filter((h) => esDe(h, clavePersona))
   const persona = personasDelBonsai(r.hojas).personas.find((p) => p.clave === clavePersona)
-  // La persona va primero: YouRadar usa el nombre del calendario como nombre de su zona (en el radar y en el
-  // Playground), y si el nombre es largo se lee al menos de quién es
-  const nombre = `${persona?.nombre ?? clavePersona} · ${r.nombre}`
+  // El calendario de una persona se llama solo como ella («Abuela»): YouRadar usa ese nombre para su zona,
+  // en el radar y en el Playground. Además, YouRadar escoge un dibujo para toda la zona si el nombre trae
+  // ciertas palabras (con «familia», por ejemplo, todas salían con un control de juegos); con solo el nombre
+  // de la persona, cada actividad se dibuja según su título.
+  const nombre = persona?.nombre ?? clavePersona
   const hojas = deLaPersona.map((h) => ({ ...h, title: tituloParaPersona(h.title, clavePersona) }))
   const { ics } = generarIcs(nombre, hojas, urlBase, clavePersona)
   return { ics, nombre } as const
