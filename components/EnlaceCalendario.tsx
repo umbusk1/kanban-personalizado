@@ -3,9 +3,14 @@
 // para pegarlo una sola vez en YouRadar (o Google/Apple) y que se actualice solo.
 import { useState } from "react"
 
+type Persona = { nombre: string; hojas: number; url: string }
+
 export default function EnlaceCalendario({ bonsaiId, compacto = false }: { bonsaiId: string; compacto?: boolean }) {
   const [abierto, setAbierto] = useState(false)
   const [url, setUrl] = useState("")
+  const [personas, setPersonas] = useState<Persona[]>([])
+  const [sinResponsable, setSinResponsable] = useState(0)
+  const [copiada, setCopiada] = useState("")
   const [estado, setEstado] = useState<"" | "cargando" | "copiado" | "error" | "cambiado">("")
 
   const pedir = async (cambiar: boolean) => {
@@ -15,6 +20,9 @@ export default function EnlaceCalendario({ bonsaiId, compacto = false }: { bonsa
       const d = await r.json()
       if (!r.ok || !d.url) throw new Error(d.error || "error")
       setUrl(d.url)
+      setPersonas(Array.isArray(d.personas) ? d.personas : [])
+      setSinResponsable(typeof d.sinResponsable === "number" ? d.sinResponsable : 0)
+      setCopiada("")
       setEstado(cambiar ? "cambiado" : "")
     } catch {
       setEstado("error")
@@ -29,6 +37,10 @@ export default function EnlaceCalendario({ bonsaiId, compacto = false }: { bonsa
 
   const copiar = async () => {
     try { await navigator.clipboard.writeText(url); setEstado("copiado") } catch { setEstado("error") }
+  }
+
+  const copiarDe = async (p: Persona) => {
+    try { await navigator.clipboard.writeText(p.url); setCopiada(p.url) } catch { setEstado("error") }
   }
 
   const cambiar = () => {
@@ -78,6 +90,34 @@ export default function EnlaceCalendario({ bonsaiId, compacto = false }: { bonsa
                 {estado === "cambiado" && <span className="text-green-700 dark:text-green-400">Enlace nuevo listo; el anterior ya no sirve.</span>}
               </div>
               <p className="text-gray-500">Es privado, como una contraseña: quien lo tenga puede ver las hojas. Si se filtra, usa «Cambiar enlace».</p>
+              {personas.length > 0 && (
+                <div className="pt-2 mt-1 border-t border-cyan-200 dark:border-cyan-900 space-y-1.5">
+                  <p className="font-medium text-gray-800 dark:text-gray-200">Un enlace por persona</p>
+                  <p className="text-gray-500">
+                    Cada enlace trae solo las hojas de esa persona: las que empiezan con su nombre («Mamá: …»), las que tiene asignadas y las de «Todos: …».
+                    {personas.length > 7 && " YouRadar admite hasta 7 calendarios por radar."}
+                  </p>
+                  <ul className="space-y-1">
+                    {personas.map((p) => (
+                      <li key={p.url} className="flex items-center justify-between gap-2">
+                        <span className="truncate">
+                          <span className="font-medium text-gray-800 dark:text-gray-200">{p.nombre}</span>
+                          <span className="text-gray-500"> · {p.hojas} {p.hojas === 1 ? "hoja" : "hojas"}</span>
+                        </span>
+                        <button type="button" onClick={() => copiarDe(p)}
+                          className="flex-shrink-0 px-2.5 py-1 border border-cyan-300 dark:border-cyan-800 rounded-lg hover:bg-white dark:hover:bg-gray-800">
+                          {copiada === p.url ? "✓ Copiado" : "Copiar enlace"}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {sinResponsable > 0 && (
+                    <p className="text-gray-500">
+                      {sinResponsable} {sinResponsable === 1 ? "hoja no tiene" : "hojas no tienen"} responsable: solo aparecen en el enlace general.
+                    </p>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>
